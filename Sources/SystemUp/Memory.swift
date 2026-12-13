@@ -4,19 +4,23 @@ import CUtility
 public enum Memory {}
 
 public extension Memory {
-  @_alwaysEmitIntoClient @inlinable @inline(__always)
+  @export(implementation)
+  @inline(always)
   static func zeroed<T>() -> T {
-    withUnsafeTemporaryAllocation(of: T.self, capacity: 1) { buf in
-      UnsafeMutableRawBufferPointer(buf).initializeMemory(as: UInt8.self, repeating: 0)
-      return buf[0]
-    }
+    Self.undefined(fillByte: 0)
   }
 
-  @_alwaysEmitIntoClient @inlinable @inline(__always)
-  static func undefined<T>() -> T {
-    withUnsafeTemporaryAllocation(of: T.self, capacity: 1) { buf in
-      return buf[0]
+  @export(implementation)
+  @inline(always)
+  static func undefined<T>(fillByte: UInt8? = nil) -> T {
+    // SEE: https://github.com/swiftlang/swift/blob/eb2f3836b56e8b40c1613dbbd2ae5dd0b28d4636/stdlib/public/core/TemporaryAllocation.swift#L88
+    precondition(MemoryLayout<T>.size > 0)
+    let ptr = try! Self.allocate(byteCount: MemoryLayout<T>.size)
+    defer { Self.free(ptr) }
+    if let fillByte {
+      Self.fill(ptr, count: MemoryLayout<T>.size, value: fillByte)
     }
+    return ptr.assumingMemoryBound(to: T.self)[0]
   }
 }
 
