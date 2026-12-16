@@ -221,12 +221,14 @@ public extension FileStream {
 public extension FileStream {
   /// number of items read
   @_alwaysEmitIntoClient @inlinable @inline(__always)
+  @unsafe
   func read(into buffer: UnsafeMutableRawPointer, size: Int, count: Int) -> Int {
     SystemLibc.fread(buffer, size, count, rawValue)
   }
 
   /// number of items write
   @_alwaysEmitIntoClient @inlinable @inline(__always)
+  @unsafe
   func write(buffer: UnsafeRawPointer, size: Int, count: Int) -> Int {
     SystemLibc.fwrite(buffer, size, count, rawValue)
   }
@@ -240,10 +242,31 @@ public extension FileStream {
 
   /// number of items write
   @_alwaysEmitIntoClient @inlinable @inline(__always)
-  func write<T>(buffer: UnsafeBufferPointer<T>) -> Int {
-    assert(MemoryLayout<T>.stride == MemoryLayout<T>.size, "T is not aligned!")
-    return write(buffer: buffer.baseAddress!, size: MemoryLayout<T>.stride, count: buffer.count)
+  @safe
+  func write<T: ConvertibleToBytes>(items: Span<T>) -> Int {
+    precondition(MemoryLayout<T>.stride == MemoryLayout<T>.size, "T is not aligned!")
+    return items.withUnsafeBufferPointer { buffer in
+      write(buffer: buffer.baseAddress!, size: MemoryLayout<T>.stride, count: buffer.count)
+    }
   }
+
+  /// number of bytes write
+  @_alwaysEmitIntoClient @inlinable @inline(__always)
+  @safe
+  func write(bytes: RawSpan) -> Int {
+    bytes.withUnsafeBytes { buffer in
+      write(buffer: buffer.baseAddress!, size: MemoryLayout<UInt8>.size, count: buffer.count)
+    }
+  }
+
+  @discardableResult
+  @_alwaysEmitIntoClient @inlinable @inline(__always)
+  @safe
+  func write(line: RawSpan) -> Bool {
+    write(bytes: line) >= 0
+     && write(byte: UInt8(ascii: "\n")) >= 0
+  }
+
 }
 
 // MARK: character or word
@@ -296,7 +319,7 @@ public extension FileStream {
   }
 
   @_alwaysEmitIntoClient @inlinable @inline(__always)
-  func write(byte: UInt8) {
+  func write(byte: UInt8) -> Int32 {
     putc(Int32(byte))
   }
 
