@@ -12,7 +12,7 @@ public struct Fts: ~Copyable {
 
   @_alwaysEmitIntoClient
   public static func open(path: borrowing some CString, options: OpenOptions) throws(Errno) -> Self {
-    try withUnsafeTemporaryAllocationTyped(of: UnsafeMutablePointer<Int8>?.self, capacity: 2) { array throws(Errno) in
+    try withUnsafeTemporaryAllocation(of: UnsafeMutablePointer<Int8>?.self, capacity: 2) { array throws(Errno) in
       try path.withUnsafeCString { path throws(Errno) in
         array[0] = .init(mutating: path)
         array[1] = nil

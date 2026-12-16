@@ -252,7 +252,7 @@ public enum Xattr {
     guard size > 0 else {
       return XattrType()
     }
-    return try XattrType.create(unsafeUninitializedCapacity: size) { buffer, initializedCount throws(Errno) in
+    return try XattrType(unsafeUninitializedCapacity: size) { buffer, initializedCount throws(Errno) in
       let newSize = try SystemCall.listXattrNames(path, options: options, mode: .getValue(.init(buffer))).get()
       assert(newSize <= size)
       initializedCount = newSize
@@ -265,7 +265,7 @@ public enum Xattr {
     guard size > 0 else {
       return XattrType()
     }
-    return try XattrType.create(unsafeUninitializedCapacity: size) { buffer, initializedCount throws(Errno) in
+    return try XattrType(unsafeUninitializedCapacity: size) { buffer, initializedCount throws(Errno) in
       let newSize = try SystemCall.getXattr(path, attributeName: key, position: position, options: options, mode: .getValue(.init(buffer))).get()
       assert(newSize <= size)
       initializedCount = newSize

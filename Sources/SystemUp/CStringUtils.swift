@@ -153,7 +153,7 @@ extension CStringConvertible where Self: ~Copyable, Self: ~Escapable {
     try self.withUnsafeCString { string throws(E) in
       let length = CStringUtils.length(of: string) + 1
 
-      return try withUnsafeTemporaryAllocationTyped(of: CChar.self, capacity: length) { strBuff throws(E) in
+      return try withUnsafeTemporaryAllocation(of: CChar.self, capacity: length) { strBuff throws(E) in
         _ = strBuff.initialize(from: UnsafeBufferPointer<CChar>(start: string, count: length))
         return try body(strBuff.baseAddress!)
       }

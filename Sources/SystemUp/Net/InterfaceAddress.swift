@@ -142,7 +142,7 @@ public struct SocketAddress: ~Copyable {
 
   @_alwaysEmitIntoClient @inlinable @inline(__always)
   public static func withTempGenericBuf<R: ~Copyable, E: Error>(_ body: (inout SocketAddress, _ length: UInt32) throws(E) -> R) throws(E) -> R {
-    try withUnsafeTemporaryAllocationTyped(of: sockaddr_storage.self, capacity: 1) { buf throws(E) in
+    try withUnsafeTemporaryAllocation(of: sockaddr_storage.self, capacity: 1) { buf throws(E) in
       var addr = SocketAddress(buf.baseAddress!)
       let length = socklen_t(MemoryLayout<sockaddr_storage>.size)
       return try body(&addr, length)

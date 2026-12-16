@@ -1,10 +1,10 @@
-// swift-tools-version: 6.3
+// swift-tools-version: 6.4
 
 import PackageDescription
 
 let package = Package(
   name: "SystemUp",
-  platforms: [.macOS(.v11), .iOS(.v14), .tvOS(.v14), .watchOS(.v7), .macCatalyst(.v14)],
+  platforms: [.macOS(.v14), .iOS(.v15), .tvOS(.v15), .watchOS(.v9), .macCatalyst(.v15)],
   products: [
     .library(name: "SystemUp", targets: ["SystemUp"]),
     .library(name: "SystemPath", targets: ["SystemPath"]),
@@ -12,7 +12,7 @@ let package = Package(
     .library(name: "Command", targets: ["Command"]),
   ],
   dependencies: [
-    .package(url: "https://github.com/kojirou1994/CUtility.git", from: "0.8.3"),
+    .package(url: "https://github.com/kojirou1994/CUtility.git", from: "0.9.0"),
     .package(url: "https://github.com/kojirou1994/LittleC.git", branch: "main"),
     .package(url: "https://github.com/apple/swift-system.git", from: "1.0.0"),
   ],

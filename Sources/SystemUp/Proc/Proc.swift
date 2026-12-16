@@ -3,6 +3,7 @@ import SystemLibc
 import CUtility
 import SyscallValue
 
+// header: /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/Kernel.framework/Versions/A/Headers/sys/proc.h
 public enum Proc { }
 
 public extension Proc {
@@ -10,24 +11,33 @@ public extension Proc {
   @_alwaysEmitIntoClient
   static var libVersion: (major: Int32, minor: Int32) {
     var v: (Int32, Int32) = (0, 0)
-    proc_libversion(&v.0, &v.1)
+    SystemLibc.proc_libversion(&v.0, &v.1)
     return v
   }
 
-  @available(macOS 11.0, iOS 14.0, watchOS 7.0, tvOS 14.0, *)
   @_alwaysEmitIntoClient
-  static func name(pid: ProcessID) throws(Errno) -> String {
-    try String.create(unsafeUninitializedCapacity: Int(MAXPATHLEN)) { buffer throws(Errno) in
-      Int(try name(pid: pid, into: .init(buffer)).get())
-    }
+  static func name(pid: ProcessID) throws(Errno) -> DynamicCStringWithLength {
+    let buf = try Memory.allocate(of: CChar.self, capacity: Int(MAXPATHLEN))
+    var span = buf.mutableSpan
+
+    let length = Int(try copyName(of: pid, into: &span))
+
+    return .init(cString: .init(cString: buf.baseAddress!), forceLength: length)
   }
 
-  /// result is c-string length(no \0), return 0 if buffer is too small
+  /// It is always null terminated.
+  /// result is c-string length(no \0, always >0), throw Errno.noBufferSpace if buffer is too small
   @_alwaysEmitIntoClient
-  static func name(pid: ProcessID, into buffer: UnsafeMutableRawBufferPointer) -> Result<Int32, Errno> {
-    SyscallUtilities.valueOrErrno {
-      proc_name(pid.rawValue, buffer.baseAddress, numericCast(buffer.count))
+  static func copyName(of pid: ProcessID, into buffer: inout MutableSpan<CChar>) throws(Errno) -> Int32 {
+    let v = try SyscallUtilities.valueOrErrno {
+      buffer.withUnsafeMutableBufferPointer { buffer in
+        SystemLibc.proc_name(pid.rawValue, buffer.baseAddress, numericCast(buffer.count))
+      }
+    }.get()
+    if v == 0 {
+      throw Errno.noBufferSpace
     }
+    return v
   }
 
     // NOTE: macro PROC_PIDPATHINFO_MAXSIZE is unavailable

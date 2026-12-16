@@ -4,18 +4,18 @@ import CUtility
 public extension SystemCall {
 
   @_alwaysEmitIntoClient @inlinable @inline(__always)
-  static func fileStatus(_ fd: FileDescriptor, into status: UnsafeMutablePointer<FileStatus>) throws(Errno) {
+  static func fileStatus(_ fd: FileDescriptor, into status: inout FileStatus) throws(Errno) {
     try SyscallUtilities.voidOrErrno {
-      SystemLibc.fstat(fd.rawValue, &status.pointee.rawValue)
+      SystemLibc.fstat(fd.rawValue, &status.rawValue)
     }.get()
   }
 
   @_alwaysEmitIntoClient @inlinable @inline(__always)
-  static func fileStatus(_ path: borrowing some CString, relativeTo base: RelativeDirectory = .cwd, flags: AtFlags = [], into status: UnsafeMutablePointer<FileStatus>) throws(Errno) {
+  static func fileStatus(_ path: borrowing some CString, relativeTo base: RelativeDirectory = .cwd, flags: AtFlags = [], into status: inout FileStatus) throws(Errno) {
     assert(flags.isSubset(of: [.noFollow]))
     try SyscallUtilities.voidOrErrno {
       path.withUnsafeCString { path in
-        SystemLibc.fstatat(base.toFD, path, &status.pointee.rawValue, flags.rawValue)
+        SystemLibc.fstatat(base.toFD, path, &status.rawValue, flags.rawValue)
       }
     }.get()
   }

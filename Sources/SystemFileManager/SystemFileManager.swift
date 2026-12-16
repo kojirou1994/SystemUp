@@ -164,7 +164,7 @@ public extension SystemFileManager {
   internal static func streamRead<T: RangeReplaceableCollection>(fd: FileDescriptor, bufferSize: Int) throws(Errno) -> T where T.Element == UInt8 {
     precondition(bufferSize > 0)
     var dest = T()
-    try withUnsafeTemporaryAllocationTyped(byteCount: bufferSize, alignment: MemoryLayout<UInt>.alignment) { buffer throws(Errno) in
+    try withUnsafeTemporaryAllocation(byteCount: bufferSize, alignment: MemoryLayout<UInt>.alignment) { buffer throws(Errno) in
       while case let readSize = try fd.read(into: buffer), readSize > 0 {
         dest.append(contentsOf: UnsafeMutableRawBufferPointer(rebasing: buffer.prefix(readSize)))
       }
@@ -197,7 +197,7 @@ public extension SystemFileManager {
     switch mode {
     case .length:
       let size = try length(fd: fd)
-      return try .init(ContiguousArray.create(unsafeUninitializedCapacity: size) { buffer, initializedCount throws(Errno) in
+      return try .init(ContiguousArray(unsafeUninitializedCapacity: size) { buffer, initializedCount throws(Errno) in
         initializedCount = try fd.read(into: .init(buffer))
       })
     case .stream(let bufferSize):
@@ -210,7 +210,7 @@ public extension SystemFileManager {
     switch mode {
     case .length:
       let size = try length(fd: fd)
-      return try .create(unsafeUninitializedCapacity: size) { buffer throws(Errno) in
+      return try .init(unsafeUninitializedCapacity: size) { buffer throws(Errno) in
         try fd.read(into: UnsafeMutableRawBufferPointer(buffer))
       }
     case .stream(let bufferSize):

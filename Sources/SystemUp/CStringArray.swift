@@ -75,9 +75,9 @@ public func withTempUnsafeCStringArray<R: ~Copyable, E: Error>(_ args: some Coll
 
   let bufferSize = args.reduce(into: args.count) { $0 += $1.withContiguousUTF8Bytes { $0.count } }
 
-  return try withUnsafeTemporaryAllocationTyped(of: UInt8.self, capacity: bufferSize) { argsBuffer throws(E) in
+  return try withUnsafeTemporaryAllocation(of: UInt8.self, capacity: bufferSize) { argsBuffer throws(E) in
 
-    try withUnsafeTemporaryAllocationTyped(of: UnsafeMutablePointer<CChar>?.self, capacity: args.count+1) { cStrings throws(E) in
+    try withUnsafeTemporaryAllocation(of: UnsafeMutablePointer<CChar>?.self, capacity: args.count+1) { cStrings throws(E) in
       var current = argsBuffer.baseAddress.unsafelyUnwrapped
 
       for (offset, arg) in args.enumerated() {

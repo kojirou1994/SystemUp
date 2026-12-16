@@ -52,7 +52,7 @@ public enum RegularFileManager {
 
     do {
       let bsize = bufferSize ?? BlockSizes(src: inFD, srcStat: instat, dst: outFD).cb_src_bsize
-      try withUnsafeTemporaryAllocationTyped(byteCount: bsize, alignment: MemoryLayout<UInt>.alignment) { buffer throws(Errno) in
+      try withUnsafeTemporaryAllocation(byteCount: bsize, alignment: MemoryLayout<UInt>.alignment) { buffer throws(Errno) in
         while case let length = try inFD.read(into: buffer), length > 0 {
           try outFD.writeAll(UnsafeRawBufferPointer(rebasing: buffer.prefix(length)))
         }

@@ -73,7 +73,7 @@ extension DynamicCString {
   @inlinable @inline(__always)
   public static func withTemporaryBorrowed<R: ~Copyable, E: Error>(bytes: borrowing some ContiguousUTF8Bytes & ~Copyable & ~Escapable, _ body: (borrowing DynamicCString) throws(E) -> R) throws(E) -> R {
     try bytes.withContiguousUTF8Bytes { buff throws(E) in
-      try withUnsafeTemporaryAllocationTyped(of: UInt8.self, capacity: buff.count+1) { strBuff throws(E) in
+      try withUnsafeTemporaryAllocation(of: UInt8.self, capacity: buff.count+1) { strBuff throws(E) in
         let result = strBuff.initialize(from: buff)
         strBuff[result.index] = 0
         return try withTemporaryBorrowed(cString: UnsafeRawPointer(strBuff.baseAddress.unsafelyUnwrapped).assumingMemoryBound(to: CChar.self), body)

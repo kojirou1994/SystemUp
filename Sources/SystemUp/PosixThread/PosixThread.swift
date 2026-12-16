@@ -119,7 +119,7 @@ public extension PosixThread {
     let body = unsafeBitCast(body, to: (@convention(c) (UnsafeMutableRawPointer) -> UnsafeMutableRawPointer?).self)
     var thread: pthread_t?
     #elseif os(Linux)
-    var thread: pthread_t = .init()
+    var thread: pthread_t = Memory.undefined()
     #endif
 
     try SyscallUtilities.errnoOrZeroOnReturn {
