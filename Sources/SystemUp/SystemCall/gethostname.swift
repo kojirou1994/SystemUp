@@ -25,7 +25,7 @@ public extension SystemCall {
     let code = try SyscallUtilities.valueOrErrno {
       buffer.withUnsafeBytes { buffer in
         assert(!buffer.contains(0))
-        return SystemLibc.sethostname(buffer.baseAddress, numericCast(buffer.count))
+        return SystemLibc.sethostname(buffer.baseAddress!, numericCast(buffer.count))
       }
     }.get()
     assert(code == 0, "Upon successful completion, the value 0 is returned")
