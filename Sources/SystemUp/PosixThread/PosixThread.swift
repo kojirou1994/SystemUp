@@ -149,8 +149,9 @@ public extension PosixThread {
   @_alwaysEmitIntoClient @inlinable @inline(__always)
   internal static func create(attributes: UnsafePointer<pthread_attr_t>?, _ block: @escaping @Sendable () -> Void) throws(Errno) -> ThreadID {
     try create(data: Unmanaged.passRetained(ThreadMain(block)).toOpaque(), attributes: attributes) { context in
-      let main = Unmanaged<ThreadMain>.fromOpaque(context.unsafelyUnwrapped).takeRetainedValue()
-      main.run()
+      let main = Unmanaged<ThreadMain>.fromOpaque(context.unsafelyUnwrapped)
+      main._withUnsafeGuaranteedRef { $0.block() }
+      main.release()
       return nil
     }
   }
