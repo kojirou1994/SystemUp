@@ -1,13 +1,13 @@
 {
-  "originHash" : "507b38b81a706b7c2e96387ab43054c36e39caf174a7ec9b7c9acec19f042a56",
+  "originHash" : "77bf19f70dec7a729ed9a69fded2711d8e0fb23c68ef771a043cf67e103a70ad",
   "pins" : [
     {
       "identity" : "cutility",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/kojirou1994/CUtility.git",
       "state" : {
-        "revision" : "bde19e8ca5ae95612039d48c5f14db29140eb3bf",
-        "version" : "0.9.0"
+        "revision" : "87b5e18aafbbdfc9a416bad7d9efde888cc37936",
+        "version" : "0.9.1"
       }
     },
     {
@@ -16,7 +16,7 @@
       "location" : "https://github.com/kojirou1994/LittleC.git",
       "state" : {
         "branch" : "main",
-        "revision" : "e769db3effe57581ed271d0e10c1d5817f03bd5f"
+        "revision" : "d0ffecd4dac0e3c3014d7c2d0c760f33984ad7ef"
       }
     }
   ],
