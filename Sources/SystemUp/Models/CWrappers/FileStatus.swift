@@ -6,6 +6,10 @@ public struct FileStatus: BitwiseCopyable {
   public var rawValue: stat
 }
 
+#if APPLE
+extension FileStatus: Sendable {}
+#endif
+
 extension FileStatus: CustomStringConvertible {
 
   @inline(never)

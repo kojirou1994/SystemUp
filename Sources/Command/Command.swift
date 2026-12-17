@@ -27,7 +27,13 @@ public struct Command: Sendable {
     case null
     case makePipe
     case fd(FileDescriptor)
-    case path(FilePath, mode: FileDescriptor.AccessMode, options: FileDescriptor.OpenOptions)
+    case path(Path, mode: FileDescriptor.AccessMode, options: FileDescriptor.OpenOptions)
+    #if $Embedded
+    // temp workaround
+    public typealias Path = String
+    #else
+    public typealias Path = FilePath
+    #endif
   }
 
   public var stdin: ChildIO?

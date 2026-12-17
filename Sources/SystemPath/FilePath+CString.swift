@@ -1,3 +1,4 @@
+#if !$Embedded
 import CStringInterop
 
 #if APPLE
@@ -66,3 +67,4 @@ public extension FilePath {
     self = cString.withUnsafeCString(Self.init(platformString:))
   }
 }
+#endif
