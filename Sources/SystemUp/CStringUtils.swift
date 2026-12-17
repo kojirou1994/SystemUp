@@ -71,6 +71,26 @@ public extension CStringUtils {
   }
 
   @_alwaysEmitIntoClient @inlinable @inline(__always)
+  static func compareLocale(_ s1: borrowing some CString, _ s2: borrowing some CString) -> ComparisonResult {
+    let r = s1.withUnsafeCString { s1 in
+      s2.withUnsafeCString { s2 in
+        SystemLibc::strcoll(s1, s2)
+      }
+    }
+    return .init(r)
+  }
+
+  @_alwaysEmitIntoClient @inlinable @inline(__always)
+  static func compareLocale(_ s1: borrowing some CString, _ s2: borrowing some CString, locale: borrowing Locale) -> ComparisonResult {
+    let r = s1.withUnsafeCString { s1 in
+      s2.withUnsafeCString { s2 in
+        SystemLibc::strcoll_l(s1, s2, locale.rawValue)
+      }
+    }
+    return .init(r)
+  }
+
+  @_alwaysEmitIntoClient @inlinable @inline(__always)
   static func search(_ string: UnsafePointer<CChar>, character: UInt8, locatesLast: Bool = false) -> UnsafePointer<CChar>? {
     let r = if locatesLast {
       SystemLibc.strrchr(string, numericCast(character))
