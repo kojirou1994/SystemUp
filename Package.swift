@@ -18,7 +18,7 @@ let package = Package(
   dependencies: [
     .package(url: "https://github.com/kojirou1994/CUtility.git", from: "0.9.0"),
     .package(url: "https://github.com/kojirou1994/LittleC.git", branch: "main"),
-    .package(url: "https://github.com/apple/swift-system.git", from: "1.0.0", traits: ["SwiftSystem"]),
+    .package(url: "https://github.com/apple/swift-system.git", from: "1.0.0"),
   ],
   targets: [
     .target(
