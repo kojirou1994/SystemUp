@@ -13,10 +13,12 @@ public extension SystemCall {
 
   /// copies the absolute pathname of the current working directory into the buffer, including the terminating null byte
   @_alwaysEmitIntoClient @inlinable @inline(__always)
-  static func readWorkingDirectory(into buffer: UnsafeMutableBufferPointer<Int8>) throws(Errno) {
+  static func readWorkingDirectory(into buffer: inout MutableSpan<Int8>) throws(Errno) {
     assert(!buffer.isEmpty, "invalid buffer!")
     _ = try SyscallUtilities.unwrap {
-      SystemLibc.getcwd(buffer.baseAddress, buffer.count)
+      buffer.withUnsafeMutableBufferPointer { buffer in
+        SystemLibc::getcwd(buffer.baseAddress, buffer.count)
+      }
     }.get()
   }
 

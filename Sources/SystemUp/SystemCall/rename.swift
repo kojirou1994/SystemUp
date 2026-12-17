@@ -14,7 +14,7 @@ public extension SystemCall {
     try SyscallUtilities.voidOrErrno {
       sourcePath.withUnsafeCString { sourcePath in
         destPath.withUnsafeCString { destPath in
-          renameat(srcBase.toFD, sourcePath, dstBase.toFD, destPath)
+          SystemLibc::renameat(srcBase.toFD, sourcePath, dstBase.toFD, destPath)
         }
       }
     }.get()
@@ -27,9 +27,9 @@ public extension SystemCall {
       sourcePath.withUnsafeCString { sourcePath in
         destPath.withUnsafeCString { destPath in
 #if APPLE
-          renameatx_np(srcBase.toFD, sourcePath, dstBase.toFD, destPath, flags.rawValue)
+          SystemLibc::renameatx_np(srcBase.toFD, sourcePath, dstBase.toFD, destPath, flags.rawValue)
 #elseif os(Linux)
-          renameat2(srcBase.toFD, sourcePath, dstBase.toFD, destPath, flags.rawValue)
+          SystemLibc::renameat2(srcBase.toFD, sourcePath, dstBase.toFD, destPath, flags.rawValue)
 #endif
         }
       }

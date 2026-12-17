@@ -3,7 +3,7 @@ import CUtility
 import SystemLibc
 
 extension Proc {
-  public struct BSDInfo {
+  public struct BSDInfo: BitwiseCopyable {
     @usableFromInline
     internal let info: proc_bsdinfo
   }
@@ -125,7 +125,7 @@ public extension Proc.BSDInfo.Flags {
 }
 
 extension Proc {
-  public struct BSDShortInfo {
+  public struct BSDShortInfo: BitwiseCopyable {
     @usableFromInline
     internal let info: proc_bsdshortinfo
   }
@@ -172,7 +172,7 @@ public extension Proc.BSDShortInfo {
 }
 
 extension Proc {
-  public struct FDInfo {
+  public struct FDInfo: BitwiseCopyable {
     @usableFromInline
     internal let info: proc_fdinfo
 
@@ -251,7 +251,7 @@ extension Proc.FDInfo.FDType: CustomStringConvertible {
 }
 
 extension Proc {
-  public struct FileInfo {
+  public struct FileInfo: BitwiseCopyable {
     @usableFromInline
     internal let info: proc_fileinfo
   }
@@ -283,7 +283,7 @@ extension Proc.FileInfo: CustomStringConvertible {
 }
 
 extension Proc {
-  public struct FilePortInfo {
+  public struct FilePortInfo: BitwiseCopyable {
     @usableFromInline
     internal let info: proc_fileportinfo
   }
@@ -298,7 +298,7 @@ public extension Proc.FilePortInfo {
 }
 
 extension Proc {
-  public struct TaskAllInfo {
+  public struct TaskAllInfo: BitwiseCopyable {
     @usableFromInline
     internal let info: proc_taskallinfo
   }
@@ -318,7 +318,7 @@ public extension Proc.TaskAllInfo {
 }
 
 extension Proc {
-  public struct TaskInfo {
+  public struct TaskInfo: BitwiseCopyable {
     @usableFromInline
     internal let info: proc_taskinfo
   }
