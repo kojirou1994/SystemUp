@@ -1,9 +1,9 @@
 import SystemLibc
 
-public struct UserID: RawRepresentable, Sendable, BitwiseCopyable {
-  public let rawValue: uid_t
+public struct UserID: Sendable, BitwiseCopyable {
+  public let rawValue: SystemLibc::uid_t
   @_alwaysEmitIntoClient @inlinable @inline(__always)
-  public init(rawValue: uid_t) {
+  public init(rawValue: SystemLibc::uid_t) {
     self.rawValue = rawValue
   }
 }
@@ -14,12 +14,12 @@ public extension UserID {
   @_alwaysEmitIntoClient @inlinable @inline(__always)
   static var process: Self {
     get {
-      .init(rawValue: SystemLibc.getuid())
+      .init(rawValue: SystemLibc::getuid())
     }
     set {
       assertNoFailure {
         SyscallUtilities.valueOrErrno {
-          setuid(newValue.rawValue)
+          SystemLibc::setuid(newValue.rawValue)
         }
       }
     }
@@ -29,22 +29,22 @@ public extension UserID {
   @_alwaysEmitIntoClient @inlinable @inline(__always)
   static var effective: Self {
     get {
-      .init(rawValue: SystemLibc.geteuid())
+      .init(rawValue: SystemLibc::geteuid())
     }
     set {
       assertNoFailure {
         SyscallUtilities.valueOrErrno {
-          seteuid(newValue.rawValue)
+          SystemLibc::seteuid(newValue.rawValue)
         }
       }
     }
   }
 }
 
-public struct GroupProcessID: RawRepresentable, Sendable, BitwiseCopyable {
-  public let rawValue: gid_t
+public struct GroupProcessID: Sendable, BitwiseCopyable {
+  public let rawValue: SystemLibc::gid_t
   @_alwaysEmitIntoClient @inlinable @inline(__always)
-  public init(rawValue: gid_t) {
+  public init(rawValue: SystemLibc::gid_t) {
     self.rawValue = rawValue
   }
 }
@@ -53,12 +53,12 @@ public extension GroupProcessID {
   @_alwaysEmitIntoClient @inlinable @inline(__always)
   static var process: Self {
     get {
-      .init(rawValue: SystemLibc.getgid())
+      .init(rawValue: SystemLibc::getgid())
     }
     set {
       assertNoFailure {
         SyscallUtilities.valueOrErrno {
-          setgid(newValue.rawValue)
+          SystemLibc::setgid(newValue.rawValue)
         }
       }
     }
@@ -67,12 +67,12 @@ public extension GroupProcessID {
   @_alwaysEmitIntoClient @inlinable @inline(__always)
   static var effective: Self {
     get {
-      .init(rawValue: SystemLibc.getegid())
+      .init(rawValue: SystemLibc::getegid())
     }
     set {
       assertNoFailure {
         SyscallUtilities.valueOrErrno {
-          setegid(newValue.rawValue)
+          SystemLibc::setegid(newValue.rawValue)
         }
       }
     }
