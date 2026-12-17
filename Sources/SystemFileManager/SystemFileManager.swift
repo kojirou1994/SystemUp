@@ -165,7 +165,8 @@ public extension SystemFileManager {
     precondition(bufferSize > 0)
     var dest = T()
     try withUnsafeTemporaryAllocation(byteCount: bufferSize, alignment: MemoryLayout<UInt>.alignment) { buffer throws(Errno) in
-      while case let readSize = try fd.read(into: buffer), readSize > 0 {
+      var span = buffer.mutableBytes
+      while case let readSize = try fd.read(into: &span), readSize > 0 {
         dest.append(contentsOf: UnsafeMutableRawBufferPointer(rebasing: buffer.prefix(readSize)))
       }
     }
@@ -197,9 +198,13 @@ public extension SystemFileManager {
     switch mode {
     case .length:
       let size = try length(fd: fd)
-      return try .init(ContiguousArray(unsafeUninitializedCapacity: size) { buffer, initializedCount throws(Errno) in
-        initializedCount = try fd.read(into: .init(buffer))
-      })
+      return try .init(capacity: size) { span throws(Errno) in
+        try span.withUnsafeMutableBufferPointer { buffer, initializedCount throws(Errno) in
+          var span = buffer.mutableSpan
+          var bytes = span.mutableBytes
+          initializedCount = try fd.read(into: &bytes)
+        }
+      }
     case .stream(let bufferSize):
       return try streamRead(fd: fd, bufferSize: bufferSize)
     }
@@ -211,7 +216,9 @@ public extension SystemFileManager {
     case .length:
       let size = try length(fd: fd)
       return try .init(unsafeUninitializedCapacity: size) { buffer throws(Errno) in
-        try fd.read(into: UnsafeMutableRawBufferPointer(buffer))
+        var span = buffer.mutableSpan
+        var bytes = span.mutableBytes
+        return try fd.read(into: &bytes)
       }
     case .stream(let bufferSize):
       return try .init(decoding: streamRead(fd: fd, bufferSize: bufferSize) as [UInt8], as: UTF8.self)

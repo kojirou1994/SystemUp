@@ -34,11 +34,12 @@ public extension SystemFileManager {
         return .init()
       }
       var data = Data(count: size)
-      let realsize = try data.withUnsafeMutableBytes { buffer throws(Errno) in
-        try fd.read(into: buffer)
+      var span = data.mutableBytes
+      let realsize = try fd.read(into: &span)
+      if realsize != size {
+        assertionFailure("size changed?")
+        data.count = realsize
       }
-      assert(realsize == size, "size changed?")
-      data.removeLast(realsize - size)
       return data
     case .stream(let bufferSize):
       return try streamRead(fd: fd, bufferSize: bufferSize)

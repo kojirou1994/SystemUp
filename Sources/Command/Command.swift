@@ -271,13 +271,14 @@ extension Command {
       var stderr: [UInt8] = []
 
       try withUnsafeTemporaryAllocation(byteCount: 4096 * 4, alignment: MemoryLayout<Int>.alignment) { buffer throws(Errno) in
+        var span = buffer.mutableBytes
         switch (self.stdout, self.stderr) {
         case (let out?, let err?):
-          try Command.collectOutput(p1: out, v1: &stdout, p2: err, v2: &stderr, buffer: buffer)
+          try Command.collectOutput(p1: out, v1: &stdout, p2: err, v2: &stderr, buffer: &span)
         case (let out?, .none):
-          try readAllBlocked(fd: out, dst: &stdout, buffer: buffer)
+          try readAllBlocked(fd: out, dst: &stdout, buffer: &span)
         case (.none, let err?):
-          try readAllBlocked(fd: err, dst: &stderr, buffer: buffer)
+          try readAllBlocked(fd: err, dst: &stderr, buffer: &span)
         case (.none, .none): break
         }
       }
@@ -312,16 +313,16 @@ extension Command {
 
 }
 
-private func readAllBlocked(fd: FileDescriptor, dst: inout [UInt8], buffer: UnsafeMutableRawBufferPointer) throws(Errno) {
-    while case let count = try fd.read(into: buffer),
-          count > 0 {
-      dst.append(contentsOf: UnsafeRawBufferPointer(rebasing: buffer.prefix(count)))
-    }
+private func readAllBlocked(fd: FileDescriptor, dst: inout [UInt8], buffer: inout MutableRawSpan) throws(Errno) {
+  while case let count = try fd.read(into: &buffer),
+        count > 0 {
+    buffer.bytes.extracting(first: count).withUnsafeBytes { dst.append(contentsOf: $0) }
+  }
 }
 
 extension Command {
 
-  public static func collectOutput(p1: FileDescriptor, v1: inout [UInt8], p2: FileDescriptor, v2: inout [UInt8], buffer: UnsafeMutableRawBufferPointer) throws(Errno) {
+  public static func collectOutput(p1: FileDescriptor, v1: inout [UInt8], p2: FileDescriptor, v2: inout [UInt8], buffer: inout MutableRawSpan) throws(Errno) {
     // Set both pipes into nonblocking mode as we're gonna be reading from both
     // in the `select` loop below, and we wouldn't want one to block the other!
     try Command.set(fd: p1, nonBlocking: true)
@@ -332,15 +333,13 @@ extension Command {
       .init(fd: p2, events: .in)
     ]
 
-//    let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: 4096, alignment: MemoryLayout<Int>.alignment)
-
     /// return true if EOF, false if no data can read
     func readAllNonBlock(fd: FileDescriptor, dst: inout [UInt8]) throws(Errno) -> Bool {
       do {
         while true {
-          let count = try fd.read(into: buffer)
+          let count = try fd.read(into: &buffer)
           if count > 0 {
-            dst.append(contentsOf: UnsafeRawBufferPointer(rebasing: buffer.prefix(count)))
+            buffer.bytes.extracting(first: count).withUnsafeBytes { dst.append(contentsOf: $0) }
           } else if count == 0 {
             return true
           }
@@ -361,13 +360,13 @@ extension Command {
       }
       if !fds[0].returnedEvents.isEmpty, try readAllNonBlock(fd: p1, dst: &v1) {
         try Command.set(fd: p2, nonBlocking: false)
-        try readAllBlocked(fd: p2, dst: &v2, buffer: buffer)
+        try readAllBlocked(fd: p2, dst: &v2, buffer: &buffer)
         return
       }
 
       if !fds[1].returnedEvents.isEmpty, try readAllNonBlock(fd: p2, dst: &v2) {
         try Command.set(fd: p1, nonBlocking: false)
-        try readAllBlocked(fd: p1, dst: &v1, buffer: buffer)
+        try readAllBlocked(fd: p1, dst: &v1, buffer: &buffer)
         return
       }
     }

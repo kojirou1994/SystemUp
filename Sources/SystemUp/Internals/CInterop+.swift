@@ -24,7 +24,5 @@ public extension CInterop {
 
   typealias UpBlockSize = blksize_t
 
-  typealias UpDev = dev_t
-
   typealias UpNumberOfLinks = nlink_t
 }

@@ -111,15 +111,15 @@ extension FileDescriptor {
 public extension FileDescriptor {
   /// retryOnInterrupt
   @_alwaysEmitIntoClient @inlinable @inline(__always)
-  func read(into buffer: UnsafeMutableRawBufferPointer) throws(Errno) -> Int {
+  func read(into buffer: inout MutableRawSpan) throws(Errno) -> Int {
     try SyscallUtilities.retryWhileInterrupted { () throws(Errno) in
-      try SystemCall.read(self, into: buffer)
+      try SystemCall.read(self, into: &buffer)
     }
   }
 
   /// retryOnInterrupt
   @_alwaysEmitIntoClient @inlinable @inline(__always)
-  func write(_ buffer: UnsafeRawBufferPointer) throws(Errno) -> Int {
+  func write(_ buffer: RawSpan) throws(Errno) -> Int {
     try SyscallUtilities.retryWhileInterrupted { () throws(Errno) in
       try SystemCall.write(self, buffer: buffer)
     }
@@ -127,14 +127,14 @@ public extension FileDescriptor {
 
   @discardableResult
   @_alwaysEmitIntoClient @inlinable @inline(__always)
-  func writeAll(_ buffer: UnsafeRawBufferPointer) throws(Errno) -> Int  {
+  func writeAll(_ buffer: RawSpan) throws(Errno) -> Int {
     var written = 0
-    while written < buffer.count {
-      let numBytes = try write(UnsafeRawBufferPointer(rebasing: buffer.dropFirst(written)))
+    while written < buffer.byteCount {
+      let numBytes = try write(buffer.extracting(droppingFirst: written))
       written += numBytes
     }
-    assert(written == buffer.count)
-    return buffer.count
+    assert(written == buffer.byteCount)
+    return buffer.byteCount
   }
 
   @_alwaysEmitIntoClient @inlinable @inline(__always)
