@@ -300,6 +300,59 @@ public extension Proc {
     }
   }
 
+  struct RusageInfoType: RawRepresentable, Equatable {
+    public var rawValue: Int32
+    @_alwaysEmitIntoClient
+    public init(rawValue: Int32) {
+      self.rawValue = rawValue
+    }
+
+    @_alwaysEmitIntoClient
+    public static var v0: Self { .init(rawValue: RUSAGE_INFO_V0) }
+    @_alwaysEmitIntoClient
+    public static var v1: Self { .init(rawValue: RUSAGE_INFO_V1) }
+    @_alwaysEmitIntoClient
+    public static var v2: Self { .init(rawValue: RUSAGE_INFO_V2) }
+    @_alwaysEmitIntoClient
+    public static var v3: Self { .init(rawValue: RUSAGE_INFO_V3) }
+    @_alwaysEmitIntoClient
+    public static var v4: Self { .init(rawValue: RUSAGE_INFO_V4) }
+    @_alwaysEmitIntoClient
+    public static var v5: Self { .init(rawValue: RUSAGE_INFO_V5) }
+    @_alwaysEmitIntoClient
+    public static var v6: Self { .init(rawValue: RUSAGE_INFO_V6) }
+    @_alwaysEmitIntoClient
+    public static var current: Self { .init(rawValue: RUSAGE_INFO_CURRENT) }
+  }
+
+  static func ruage<R: BitwiseCopyable>(pid: ProcessID, type: RusageInfoType, into info: inout R) throws(Errno) {
+    switch type {
+    case .v0:
+      precondition(R.self == Proc.RusageInfo.V0.self)
+    case .v1:
+      precondition(R.self == Proc.RusageInfo.V1.self)
+    case .v2:
+      precondition(R.self == Proc.RusageInfo.V2.self)
+    case .v3:
+      precondition(R.self == Proc.RusageInfo.V3.self)
+    case .v4:
+      precondition(R.self == Proc.RusageInfo.V4.self)
+    case .v5:
+      precondition(R.self == Proc.RusageInfo.V5.self)
+    case .v6:
+      precondition(R.self == Proc.RusageInfo.V6.self)
+    case .current:
+      precondition(R.self == Proc.RusageInfo.Current.self)
+    default:
+      fatalError("whatever")
+    }
+    try SyscallUtilities.voidOrErrno {
+      withUnsafeMutableBytes(of: &info) { buffer in
+        SystemLibc::proc_pid_rusage(pid.rawValue, type.rawValue, buffer.baseAddress!.assumingMemoryBound(to: rusage_info_t?.self))
+      }
+    }.get()
+  }
+
 }
 
 #endif

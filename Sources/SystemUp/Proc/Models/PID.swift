@@ -630,4 +630,41 @@ public extension Proc.VnodePathInfo {
 
 }
 
+extension Proc {
+  public enum RusageInfo {
+    public struct V0: BitwiseCopyable {
+      @usableFromInline
+      internal let rawValue: rusage_info_v0
+    }
+    public struct V1: BitwiseCopyable {
+      @usableFromInline
+      internal let rawValue: rusage_info_v1
+    }
+    public struct V2: BitwiseCopyable {
+      @usableFromInline
+      internal let rawValue: rusage_info_v2
+    }
+    public struct V3: BitwiseCopyable {
+      @usableFromInline
+      internal let rawValue: rusage_info_v3
+    }
+    public struct V4: BitwiseCopyable {
+      @usableFromInline
+      internal let rawValue: rusage_info_v4
+    }
+    public struct V5: BitwiseCopyable {
+      @usableFromInline
+      internal let rawValue: rusage_info_v5
+    }
+    public struct V6: BitwiseCopyable {
+      @usableFromInline
+      internal let rawValue: rusage_info_v6
+    }
+    public struct Current: BitwiseCopyable {
+      @usableFromInline
+      internal let rawValue: rusage_info_current
+    }
+  }
+}
+
 #endif
