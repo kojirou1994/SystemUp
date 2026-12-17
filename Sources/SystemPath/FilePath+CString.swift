@@ -1,17 +1,18 @@
-#if !$Embedded
 import CStringInterop
-
-#if APPLE
+#if $Embedded
+public typealias FilePath = String
+#elseif APPLE
 import System
 @_exported import CUtilityDarwin
-@available(macOS 11.0, iOS 14.0, watchOS 7.0, tvOS 14.0, *)
 public typealias FilePath = System.FilePath
-#else
+#elseif SwiftSystem
 import SystemPackage
 public typealias FilePath = SystemPackage.FilePath
+#else
+public typealias FilePath = String
 #endif
 
-#if !APPLE
+#if SwiftSystem
 import SystemPackage
 import SwiftFix
 
@@ -58,9 +59,8 @@ extension FilePath.Component: @retroactive CStringConvertible {
 }
 #endif
 
-@available(macOS 11.0, iOS 14.0, watchOS 7.0, tvOS 14.0, *)
+#if !$Embedded && (APPLE || SwiftSystem)
 public extension FilePath {
-  @available(macOS 12.0, *)
   @_alwaysEmitIntoClient
   @inlinable @inline(__always)
   init(_ cString: borrowing some CString) {
