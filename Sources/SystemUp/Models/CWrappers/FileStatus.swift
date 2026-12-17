@@ -163,7 +163,6 @@ public extension FileStatus.FileType {
   #endif
 }
 
-#if !$Embedded
 extension FileStatus.FileType: CustomStringConvertible {
 
   @inline(never)
@@ -179,9 +178,8 @@ extension FileStatus.FileType: CustomStringConvertible {
     #if APPLE
     case .wht: return "wht"
     #endif
-    default: return unknownDescription
+    default: return unknownDescription(type: "FileType")
     }
   }
 
 }
-#endif

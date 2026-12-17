@@ -255,7 +255,6 @@ extension Directory.DirectoryType {
 
 }
 
-#if !$Embedded
 extension Directory.DirectoryType: CustomStringConvertible {
 
   @inline(never)
@@ -270,9 +269,8 @@ extension Directory.DirectoryType: CustomStringConvertible {
     case .socket: return "socket"
     case .wht: return "wht"
     case .unknown: return "unknown"
-    default: return unknownDescription
+    default: return unknownDescription(type: "DirectoryType")
     }
   }
 
 }
-#endif

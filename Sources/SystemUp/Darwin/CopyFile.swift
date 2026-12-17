@@ -417,7 +417,6 @@ extension SystemCall.CopyFile.Stage: CustomStringConvertible {
   }
 }
 
-#if !$Embedded
 extension SystemCall.CopyFile.What: CustomStringConvertible {
   public var description: String {
     switch self {
@@ -427,11 +426,10 @@ extension SystemCall.CopyFile.What: CustomStringConvertible {
     case .directoryCleanup: return "directoryCleanup"
     case .copyData: return "copyData"
     case .copyXattr: return "copyXattr"
-    default: return unknownDescription
+    default: return unknownDescription(type: "CopyFile.What")
     }
   }
 }
-#endif
 
 public extension SystemCall.CopyFile.State {
 

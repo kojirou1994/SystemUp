@@ -1,7 +1,5 @@
-#if !$Embedded
 extension RawRepresentable {
-  var unknownDescription: String {
-    "\(String(describing: Self.self))(unknownRawValue: \(rawValue))"
+  func unknownDescription(type: String) -> String {
+    "\(type)(unknownRawValue: \(rawValue))"
   }
 }
-#endif
