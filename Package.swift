@@ -11,10 +11,14 @@ let package = Package(
     .library(name: "SystemFileManager", targets: ["SystemFileManager"]),
     .library(name: "Command", targets: ["Command"]),
   ],
+  traits: [
+    "SwiftSystem",
+    .default(enabledTraits: []),
+  ],
   dependencies: [
     .package(url: "https://github.com/kojirou1994/CUtility.git", from: "0.9.0"),
     .package(url: "https://github.com/kojirou1994/LittleC.git", branch: "main"),
-    .package(url: "https://github.com/apple/swift-system.git", from: "1.0.0"),
+    .package(url: "https://github.com/apple/swift-system.git", from: "1.0.0", traits: ["SwiftSystem"]),
   ],
   targets: [
     .target(
@@ -44,7 +48,7 @@ let package = Package(
       name: "SystemPath",
       dependencies: [
         .product(name: "CStringInterop", package: "CUtility"),
-        .product(name: "SystemPackage", package: "swift-system", condition: .when(platforms: [.linux])),
+        .product(name: "SystemPackage", package: "swift-system", condition: .when(platforms: [.linux], traits: ["SwiftSystem"])),
         .product(name: "CUtilityDarwin", package: "CUtility", condition: .when(platforms: [.macOS, .iOS, .tvOS, .watchOS])),
       ],
       swiftSettings: [

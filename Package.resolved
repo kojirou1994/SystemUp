@@ -1,5 +1,5 @@
 {
-  "originHash" : "172cec6ea487ee754b825d0d9ed78a9beba37b35fdb9587029efdceff7135b4e",
+  "originHash" : "507b38b81a706b7c2e96387ab43054c36e39caf174a7ec9b7c9acec19f042a56",
   "pins" : [
     {
       "identity" : "cutility",
@@ -17,15 +17,6 @@
       "state" : {
         "branch" : "main",
         "revision" : "e769db3effe57581ed271d0e10c1d5817f03bd5f"
-      }
-    },
-    {
-      "identity" : "swift-system",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-system.git",
-      "state" : {
-        "revision" : "97add3185a407c9c2a8b5a09578c49bda2706dba",
-        "version" : "1.9.1"
       }
     }
   ],
