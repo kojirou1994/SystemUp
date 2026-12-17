@@ -3,10 +3,11 @@ import CStringInterop
 /// DynamicCString with cached length
 public struct DynamicCStringWithLength: ~Copyable, @unchecked Sendable {
 
-  @_alwaysEmitIntoClient
-  @inlinable @inline(__always)
+  @export(implementation)
+  @inline(always)
   public init(cString: consuming DynamicCString, forceLength: Int? = nil, fixTerminationNull: Bool = false) {
     if let forceLength {
+      precondition(forceLength >= 0)
       if fixTerminationNull {
         cString.cString[forceLength] = 0
       }
@@ -17,7 +18,8 @@ public struct DynamicCStringWithLength: ~Copyable, @unchecked Sendable {
     self.cString = cString
   }
 
-  @_alwaysEmitIntoClient
+  @export(implementation)
+  @inline(always)
   public var cString: DynamicCString {
     didSet {
       // update length
@@ -29,16 +31,24 @@ public struct DynamicCStringWithLength: ~Copyable, @unchecked Sendable {
   @usableFromInline
   internal var _length: Int
 
-  @_alwaysEmitIntoClient
+  @export(implementation)
+  @inline(always)
   public var length: Int {
     _length
+  }
+
+  /// copy a new string
+  @export(implementation)
+  @inline(always)
+  public var string: String {
+    withContiguousUTF8Bytes { String(decoding: $0, as: UTF8.self) }
   }
 }
 
 extension DynamicCStringWithLength {
 
-  @_alwaysEmitIntoClient
-  @inlinable @inline(__always)
+  @export(implementation)
+  @inline(always)
   public mutating func withMutableCString<Result: ~Copyable, E: Error>(_ body: (UnsafeMutablePointer<CChar>) throws(E) -> Result) throws(E) -> Result {
     try cString.withMutableCString(body)
   }
@@ -51,3 +61,53 @@ extension DynamicCStringWithLength: ContiguousUTF8Bytes {
   }
 }
 
+
+extension DynamicCStringWithLength {
+  public enum TerminationWriteType {
+    case notWritten
+    case written
+    case unknown
+  }
+
+  @export(implementation)
+  @inline(always)
+  public init(bytesCapacity: Int, termination: TerminationWriteType, initializingWith initializer: (inout OutputRawSpan) throws(Errno) -> Void) throws(Errno) {
+    precondition(bytesCapacity > 0)
+    let buf = try Memory.allocate(byteCount: bytesCapacity)
+    let full = UnsafeMutableRawBufferPointer(start: buf, count: bytesCapacity)
+    full.initializeMemory(as: UInt8.self, repeating: 1)
+    var span = OutputRawSpan(buffer: full, initializedCount: 0)
+    do {
+      try initializer(&span)
+    } catch {
+      Memory.free(buf)
+      throw error
+    }
+    var length = span.byteCount
+    switch termination {
+    case .notWritten:
+      precondition(!span.isFull)
+      span.append(0)
+    case .written:
+      // don't need termination, so \0 must be written, check it
+      precondition(length > 0, "No data written!")
+      precondition(span[length-1] == 0, "\0 not set!")
+      length -= 1
+    case .unknown:
+      // unknown, append \0 if not 0
+      if length == 0 || span[length-1] != 0 {
+        #if DEBUG
+        print(#function, "unkonwn result: no 0")
+        #endif
+        precondition(!span.isFull)
+        span.append(0)
+      } else {
+        #if DEBUG
+        print(#function, "unkonwn result: have 0")
+        #endif
+        length -= 1
+      }
+    }
+    self.init(cString: .init(cString: buf.assumingMemoryBound(to: CChar.self)), forceLength: length)
+  }
+}

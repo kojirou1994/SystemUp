@@ -6,62 +6,83 @@ import SyscallValue
 // header: /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/Kernel.framework/Versions/A/Headers/sys/proc.h
 public enum Proc { }
 
+public extension CStringUtils {
+  @export(implementation)
+  @inline(always)
+  static func createCString(bytesCapacity: Int, termination: DynamicCStringWithLength.TerminationWriteType, _ body: (inout MutableRawSpan) throws(Errno) -> Int) throws(Errno) -> DynamicCStringWithLength {
+    try .init(bytesCapacity: bytesCapacity, termination: termination) { span throws(Errno) in
+      try span.withUnsafeMutableBytes { bytes, initializedCount throws(Errno) in
+        var span = bytes.mutableBytes
+        initializedCount = try body(&span)
+      }
+    }
+  }
+}
+
 public extension Proc {
 
-  @_alwaysEmitIntoClient
+  @export(implementation)
+  @inline(always)
   static var libVersion: (major: Int32, minor: Int32) {
-    var v: (Int32, Int32) = (0, 0)
+    var v: (Int32, Int32) = (Memory.undefined(), Memory.undefined())
     SystemLibc.proc_libversion(&v.0, &v.1)
     return v
   }
 
-  @_alwaysEmitIntoClient
+  /// - Returns: name string truncated to 31 bytes, see pbi_name
+  @export(implementation)
+  @inline(always)
   static func name(pid: ProcessID) throws(Errno) -> DynamicCStringWithLength {
-    let buf = try Memory.allocate(of: CChar.self, capacity: Int(MAXPATHLEN))
-    var span = buf.mutableSpan
-
-    let length = Int(try copyName(of: pid, into: &span))
-
-    return .init(cString: .init(cString: buf.baseAddress!), forceLength: length)
+    try CStringUtils.createCString(bytesCapacity: 32, termination: .written) { span throws(Errno) in
+      try Proc.copyName(of: pid, into: &span)
+    }
   }
 
   /// It is always null terminated.
-  /// result is c-string length(no \0, always >0), throw Errno.noBufferSpace if buffer is too small
-  @_alwaysEmitIntoClient
-  static func copyName(of pid: ProcessID, into buffer: inout MutableSpan<CChar>) throws(Errno) -> Int32 {
+  /// result is c-string length(include \0, always >0)
+  @export(implementation)
+  @inline(always)
+  static func copyName(of pid: ProcessID, into buffer: inout MutableRawSpan) throws(Errno) -> Int {
+    assert(buffer.byteCount >= 32)
     let v = try SyscallUtilities.valueOrErrno {
-      buffer.withUnsafeMutableBufferPointer { buffer in
+      buffer.withUnsafeMutableBytes { buffer in
         SystemLibc.proc_name(pid.rawValue, buffer.baseAddress, numericCast(buffer.count))
       }
     }.get()
     if v == 0 {
-      throw Errno.noBufferSpace
+      throw Errno.systemCurrent
     }
-    return v
+    return Int(v) + 1
   }
 
     // NOTE: macro PROC_PIDPATHINFO_MAXSIZE is unavailable
-  @_alwaysEmitIntoClient
-  static var pathInfoMaxSize: Int32 { 4 * MAXPATHLEN }
-  
-//  @_alwaysEmitIntoClient
-//  static func path(pid: ProcessID) throws(Errno) -> FilePath {
-//    try toTypedThrows(Errno.self) {
-//      try withUnsafeTemporaryAllocation(byteCount: Int(pathInfoMaxSize), alignment: MemoryLayout<UInt8>.alignment) { buffer in
-//        let length = try path(pid: pid, into: buffer).get()
-//        buffer[Int(length)] = 0
-//        return .init(platformString: buffer.baseAddress!.assumingMemoryBound(to: CInterop.Char.self))
-//      }
-//    }
-//  }
+  @export(implementation)
+  @inline(always)
+  static var pathInfoMaxSize: Int { Int(4 * MAXPATHLEN) }
 
-  /// result is c-string length(no \0), return 0 if buffer is too small
-  @_alwaysEmitIntoClient
-  static func path(pid: ProcessID, into buffer: UnsafeMutableRawBufferPointer) -> Result<Int32, Errno> {
-    assert(buffer.count >= pathInfoMaxSize)
-    return SyscallUtilities.valueOrErrno {
-      proc_pidpath(pid.rawValue, buffer.baseAddress, numericCast(buffer.count))
+  @export(implementation)
+  @inline(always)
+  static func path(pid: ProcessID) throws(Errno) -> DynamicCStringWithLength {
+    try CStringUtils.createCString(bytesCapacity: pathInfoMaxSize, termination: .written) { span throws(Errno) in
+      try Proc.copyPath(of: pid, into: &span)
     }
+  }
+
+  /// result is c-string length(include \0).
+  @export(implementation)
+  @inline(always)
+  static func copyPath(of pid: ProcessID, into buffer: inout MutableRawSpan) throws(Errno) -> Int {
+    assert(buffer.byteCount >= MAXPATHLEN)
+    assert(buffer.byteCount <= pathInfoMaxSize)
+    let v = try SyscallUtilities.valueOrErrno {
+      buffer.withUnsafeMutableBytes { buffer in
+        SystemLibc::proc_pidpath(pid.rawValue, buffer.baseAddress, numericCast(buffer.count))
+      }
+    }.get()
+    if v == 0 {
+      throw Errno.systemCurrent
+    }
+    return Int(v) + 1
   }
 
   struct ListPIDType {
@@ -82,11 +103,11 @@ public extension Proc {
     @_alwaysEmitIntoClient
     public static func tty(_ v: UInt32) -> Self { .init(type: UInt32(PROC_TTY_ONLY), typeinfo: v) }
     @_alwaysEmitIntoClient
-    public static func uid(_ v: UInt32) -> Self { .init(type: UInt32(PROC_UID_ONLY), typeinfo: v) }
+    public static func uid(_ v: UserID) -> Self { .init(type: UInt32(PROC_UID_ONLY), typeinfo: v.rawValue) }
     @_alwaysEmitIntoClient
-    public static func ruid(_ v: UInt32) -> Self { .init(type: UInt32(PROC_RUID_ONLY), typeinfo: v) }
+    public static func ruid(_ v: UserID) -> Self { .init(type: UInt32(PROC_RUID_ONLY), typeinfo: v.rawValue) }
     @_alwaysEmitIntoClient
-    public static func parentProcessID(_ v: UInt32) -> Self { .init(type: UInt32(PROC_PPID_ONLY), typeinfo: v) }
+    public static func parentProcessID(_ v: ProcessID) -> Self { .init(type: UInt32(PROC_PPID_ONLY), typeinfo: UInt32(v.rawValue)) }
     @_alwaysEmitIntoClient
     public static func kdbg(_ v: UInt32) -> Self { .init(type: UInt32(PROC_KDBG_ONLY), typeinfo: v) }
   }
@@ -145,22 +166,26 @@ public extension Proc {
   }
 
   @_alwaysEmitIntoClient
-  static func fdInfo<R>(pid: ProcessID, fd: FileDescriptor, type: PIDFDInfoType, into info: inout R) -> Result<Int32, Errno> {
-    bufferSizeOrErrno {
+  static func fdInfo<R: BitwiseCopyable>(pid: ProcessID, fd: FileDescriptor, type: PIDFDInfoType, into info: inout R) throws(Errno) {
+    let bytes = try bufferSizeOrErrno {
       withUnsafeMutableBytes(of: &info) { buffer in
-        proc_pidfdinfo(pid.rawValue, fd.rawValue, type.rawValue, buffer.baseAddress, Int32(buffer.count))
+        SystemLibc::proc_pidfdinfo(pid.rawValue, fd.rawValue, type.rawValue, buffer.baseAddress, Int32(buffer.count))
       }
+    }.get()
+    if bytes != MemoryLayout<R>.size {
+      assertionFailure("size mismatch! \(bytes) vs \(MemoryLayout<R>.size) \(Errno.systemCurrent)")
+      throw Errno.systemCurrent
     }
   }
 
   @_alwaysEmitIntoClient
-  static func vnodeInfo(pid: ProcessID, fd: FileDescriptor, into info: inout VnodeFDInfo) -> Result<Int32, Errno> {
-    fdInfo(pid: pid, fd: fd, type: .vnodeInfo, into: &info)
+  static func vnodeInfo(pid: ProcessID, fd: FileDescriptor, into info: inout VnodeFDInfo) throws(Errno) {
+    try fdInfo(pid: pid, fd: fd, type: .vnodeInfo, into: &info)
   }
 
   @_alwaysEmitIntoClient
-  static func vnodeInfoWithPath(pid: ProcessID, fd: FileDescriptor, into info: inout VnodeFDInfoWithPath) -> Result<Int32, Errno> {
-    fdInfo(pid: pid, fd: fd, type: .vnodePathInfo, into: &info)
+  static func vnodeInfoWithPath(pid: ProcessID, fd: FileDescriptor, into info: inout VnodeFDInfoWithPath) throws(Errno) {
+    try fdInfo(pid: pid, fd: fd, type: .vnodePathInfo, into: &info)
   }
 
   struct PIDInfoType: RawRepresentable {
@@ -223,7 +248,7 @@ public extension Proc {
     try SyscallUtilities.preallocateSyscall { mode throws(Errno) in
       let buffer = mode.toC
       return try SyscallUtilities.valueOrErrno {
-        proc_pidinfo(pid.rawValue, PIDInfoType.listFDs.rawValue, 0, buffer.baseAddress, Int32(buffer.count))
+        SystemLibc::proc_pidinfo(pid.rawValue, PIDInfoType.listFDs.rawValue, 0, buffer.baseAddress, Int32(buffer.count))
       }.get()
     }
   }
@@ -232,7 +257,7 @@ public extension Proc {
   static func listFDs(pid: ProcessID, mode: SyscallUtilities.PreAllocateCallMode) -> Result<Int32, Errno> {
     let buffer = mode.toC
     return SyscallUtilities.valueOrErrno {
-      proc_pidinfo(pid.rawValue, PIDInfoType.listFDs.rawValue, 0, buffer.baseAddress, Int32(buffer.count))
+      SystemLibc::proc_pidinfo(pid.rawValue, PIDInfoType.listFDs.rawValue, 0, buffer.baseAddress, Int32(buffer.count))
     }
   }
 
@@ -262,14 +287,17 @@ public extension Proc {
   }
 
   @_alwaysEmitIntoClient
-  static func pidInfo<R>(pid: ProcessID, type: PIDInfoType, arg: UInt64, value: inout R) throws(Errno) {
+  static func pidInfo<R: BitwiseCopyable>(pid: ProcessID, type: PIDInfoType, arg: UInt64, value: inout R) throws(Errno) {
     let bytes = try bufferSizeOrErrno {
       withUnsafeMutableBytes(of: &value) { buffer in
         // -1 or bytes written
-        proc_pidinfo(pid.rawValue, type.rawValue, arg, buffer.baseAddress, Int32(buffer.count))
+        SystemLibc::proc_pidinfo(pid.rawValue, type.rawValue, arg, buffer.baseAddress, Int32(buffer.count))
       }
     }.get()
-    assert(bytes == MemoryLayout<R>.size, "size mismatch!")
+    if bytes != MemoryLayout<R>.size {
+      assertionFailure("size mismatch! \(bytes) vs \(MemoryLayout<R>.size) \(Errno.systemCurrent)")
+      throw Errno.systemCurrent
+    }
   }
 
 }

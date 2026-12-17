@@ -398,7 +398,7 @@ public extension Proc.TaskInfo {
 }
 
 extension Proc {
-  public struct VnodeFDInfo {
+  public struct VnodeFDInfo: BitwiseCopyable {
     @usableFromInline
     internal let info: vnode_fdinfo
   }
@@ -424,7 +424,7 @@ extension Proc.VnodeFDInfo: CustomStringConvertible {
 }
 
 extension Proc {
-  public struct VnodeFDInfoWithPath {
+  public struct VnodeFDInfoWithPath: BitwiseCopyable {
     @usableFromInline
     internal let info: vnode_fdinfowithpath
   }
@@ -451,7 +451,7 @@ extension Proc.VnodeFDInfoWithPath: CustomStringConvertible {
 }
 
 extension Proc {
-  public struct VnodeInfo {
+  public struct VnodeInfo: BitwiseCopyable {
     @usableFromInline
     internal let info: vnode_info
   }
@@ -479,7 +479,7 @@ extension Proc.VnodeInfo: CustomStringConvertible {
 }
 
 extension Proc.VnodeInfo {
-  public struct Status {
+  public struct Status: BitwiseCopyable {
     @usableFromInline
     internal let status: vinfo_stat
   }
@@ -586,7 +586,7 @@ public extension Proc.VnodeInfo.Status {
 }
 
 extension Proc {
-  public struct VnodeInfoPath {
+  public struct VnodeInfoPath: BitwiseCopyable {
     @usableFromInline
     internal let info: vnode_info_path
   }
@@ -610,7 +610,7 @@ extension Proc.VnodeInfoPath: CustomStringConvertible {
 }
 
 extension Proc {
-  public struct VnodePathInfo {
+  public struct VnodePathInfo: BitwiseCopyable {
     @usableFromInline
     internal let info: proc_vnodepathinfo
   }
