@@ -3,10 +3,13 @@ import SyscallValue
 public extension SyscallUtilities {
   @_alwaysEmitIntoClient
   @inlinable
-  static func preallocateSyscall<S: FixedWidthInteger, R: SyscallValue>(_ body: (_ mode: PreAllocateCallMode) throws(Errno) -> S) throws(Errno) -> R {
-    let bufsize = try body(.getSize)
-
-    let capacity = Int(bufsize)
+  static func preallocateSyscall<S: FixedWidthInteger, R: SyscallValue>(bytesCapacity: Int? = nil, _ body: (_ mode: PreAllocateCallMode) throws(Errno) -> S) throws(Errno) -> R {
+    let capacity: Int
+    if let bytesCapacity {
+      capacity = bytesCapacity
+    } else {
+      capacity = try Int(body(.getSize))
+    }
     return try R(bytesCapacity: capacity) { buffer throws(Errno) in
       let realsize = try body(.getValue(buffer))
       return Int(realsize)
