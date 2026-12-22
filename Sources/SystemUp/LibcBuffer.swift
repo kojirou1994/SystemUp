@@ -62,7 +62,7 @@ public struct LibcBuffer: ~Copyable {
 
   /// use when pass to C
   @unsafe
-  @usableFromInline
+  @export(interface)
   internal consuming func take() -> UnsafeMutableRawBufferPointer {
     let buf = toSwiftBuffer()
     discard self
