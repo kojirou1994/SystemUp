@@ -244,21 +244,11 @@ public extension Proc {
   }
 
   @_alwaysEmitIntoClient
-  static func listFDs(pid: ProcessID) throws(Errno) -> [FDInfo] {
-    try SyscallUtilities.preallocateSyscall { mode throws(Errno) in
-      let buffer = mode.toC
-      return try SyscallUtilities.valueOrErrno {
-        SystemLibc::proc_pidinfo(pid.rawValue, PIDInfoType.listFDs.rawValue, 0, buffer.baseAddress, Int32(buffer.count))
-      }.get()
-    }
-  }
-
-  @_alwaysEmitIntoClient
-  static func listFDs(pid: ProcessID, mode: SyscallUtilities.PreAllocateCallMode) -> Result<Int32, Errno> {
+  static func listFDs(pid: ProcessID, mode: SyscallUtilities.PreAllocateCallMode) throws(Errno) -> Int32 {
     let buffer = mode.toC
-    return SyscallUtilities.valueOrErrno {
+    return try SyscallUtilities.valueOrErrno {
       SystemLibc::proc_pidinfo(pid.rawValue, PIDInfoType.listFDs.rawValue, 0, buffer.baseAddress, Int32(buffer.count))
-    }
+    }.get()
   }
 
   @_alwaysEmitIntoClient
