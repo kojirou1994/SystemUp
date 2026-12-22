@@ -4,11 +4,12 @@ public struct LibcBuffer: ~Copyable {
   internal var baseAddress: UnsafeMutableRawPointer
   /// bytes count
   @usableFromInline
-  internal var count: Int
+  internal var byteCount: Int
 
-  internal init(count: Int) throws(Errno) {
-    self.baseAddress = try Memory.allocate(byteCount: count)
-    self.count = count
+  @export(interface)
+  public init(byteCount: Int, alignment: Int? = nil) throws(Errno) {
+    self.baseAddress = try Memory.allocate(byteCount: byteCount, alignment: alignment)
+    self.byteCount = byteCount
   }
 
   deinit {
@@ -18,14 +19,14 @@ public struct LibcBuffer: ~Copyable {
   public mutating func resize(_ newCount: Int) throws(Errno) {
     assert(newCount > 0, "fuck GNU")
     try Memory.resize(&baseAddress, byteCount: newCount)
-    count = newCount
+    self.byteCount = newCount
   }
 
   /// don't free the result!
   @unsafe
   @usableFromInline
   internal func toSwiftBuffer() -> UnsafeMutableRawBufferPointer {
-    .init(start: baseAddress, count: count)
+    .init(start: baseAddress, count: byteCount)
   }
 
   public var bytes: RawSpan {
@@ -47,7 +48,7 @@ public struct LibcBuffer: ~Copyable {
   @usableFromInline
   @_lifetime(borrow self)
   internal func toSpan<Item>(as type: Item.Type, count: Int) -> Span<Item> {
-    precondition(count * MemoryLayout<Item>.stride <= self.count)
+    precondition(count * MemoryLayout<Item>.stride <= self.byteCount)
     let span = Span(_unsafeStart: baseAddress.assumingMemoryBound(to: Item.self), count: count)
     return _overrideLifetime(span, borrowing: self)
   }
@@ -55,7 +56,7 @@ public struct LibcBuffer: ~Copyable {
   @usableFromInline
   @_lifetime(&self)
   internal mutating func toMutableSpan<Item>(as type: Item.Type, count: Int) -> MutableSpan<Item> {
-    precondition(count * MemoryLayout<Item>.stride <= self.count)
+    precondition(count * MemoryLayout<Item>.stride <= self.byteCount)
     let span = MutableSpan(_unsafeStart: baseAddress.assumingMemoryBound(to: Item.self), count: count)
     return _overrideLifetime(span, mutating: &self)
   }

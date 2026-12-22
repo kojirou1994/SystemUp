@@ -26,7 +26,7 @@ public extension SyscallUtilities {
   @_lifetime(&buffer)
   static func preallocateSyscall<S: FixedWidthInteger, Item: BitwiseCopyable>(buffer: inout LibcBuffer, as type: Item.Type, _ body: (_ mode: PreAllocateCallMode) throws(Errno) -> S) throws(Errno) -> MutableSpan<Item> {
     let byteCount = try Int(body(.getSize))
-    if buffer.count < byteCount {
+    if buffer.byteCount < byteCount {
       try buffer.resize(byteCount)
     }
 
