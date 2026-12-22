@@ -12,7 +12,7 @@ public typealias FilePath = SystemPackage.FilePath
 public typealias FilePath = String
 #endif
 
-#if SwiftSystem
+#if os(Linux) && SwiftSystem
 import SystemPackage
 import SwiftFix
 
