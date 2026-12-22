@@ -71,7 +71,7 @@ public extension Memory {
     // darwin: If size is zero and ptr is not NULL, a new, minimum sized object is allocated and the original object is freed.
     // gnu: If size is zero, and ptr is not NULL, then the call is equivalent to free(ptr)
     #if canImport(Glibc)
-    assert(byteCount > 0, "use free! ok?")
+    assert(byteCount > 0, "use free! ok? fuck GNU")
     #endif
 
     return try SyscallUtilities.unwrap {

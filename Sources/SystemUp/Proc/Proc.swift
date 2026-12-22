@@ -55,7 +55,7 @@ public extension Proc {
     return Int(v) + 1
   }
 
-    // NOTE: macro PROC_PIDPATHINFO_MAXSIZE is unavailable
+  // NOTE: macro PROC_PIDPATHINFO_MAXSIZE is unavailable
   @export(implementation)
   @inline(always)
   static var pathInfoMaxSize: Int { Int(4 * MAXPATHLEN) }

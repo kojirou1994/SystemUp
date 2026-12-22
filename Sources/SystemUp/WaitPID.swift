@@ -14,7 +14,7 @@ public extension WaitPID {
         options.rawValue,
         UnsafeMutableRawPointer(rusage)?.assumingMemoryBound(to: SystemLibc.rusage.self),
       )
-    }.map(ProcessID.init).get()
+    }.map(ProcessID.init(rawValue:)).get()
   }
 }
 

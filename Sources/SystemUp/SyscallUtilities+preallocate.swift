@@ -23,15 +23,17 @@ public extension SyscallUtilities {
   /// - Returns: buffer slice bounded to Item
   @_alwaysEmitIntoClient
   @inlinable
-  static func preallocateSyscall<S: FixedWidthInteger, Item>(buffer: inout UnsafeMutableRawBufferPointer, _ body: (_ mode: PreAllocateCallMode) throws(Errno) -> S) throws(Errno) -> UnsafeMutableBufferPointer<Item> {
-    let byteCount = try body(.getSize)
+  @_lifetime(&buffer)
+  static func preallocateSyscall<S: FixedWidthInteger, Item: BitwiseCopyable>(buffer: inout LibcBuffer, as type: Item.Type, _ body: (_ mode: PreAllocateCallMode) throws(Errno) -> S) throws(Errno) -> MutableSpan<Item> {
+    let byteCount = try Int(body(.getSize))
     if buffer.count < byteCount {
-      try Memory.resize(&buffer, byteCount: Int(byteCount))
+      try buffer.resize(byteCount)
     }
-    let validBytes = try body(.getValue(buffer))
 
-    assert(Int(validBytes) % MemoryLayout<Item>.stride == 0, "Item size wrong?")
+    let validBytes = try Int(body(.getValue(buffer.toSwiftBuffer())))
 
-    return buffer.prefix(Int(validBytes)).assumingMemoryBound(to: Item.self)
+    precondition(validBytes % MemoryLayout<Item>.stride == 0, "Item size wrong?")
+
+    return buffer.toMutableSpan(as: Item.self, count: validBytes / MemoryLayout<Item>.stride)
   }
 }
