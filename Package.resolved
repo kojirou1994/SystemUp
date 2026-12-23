@@ -1,13 +1,13 @@
 {
-  "originHash" : "77bf19f70dec7a729ed9a69fded2711d8e0fb23c68ef771a043cf67e103a70ad",
+  "originHash" : "9f5fa28710558b0fa8a6cbc2c6617ead4af32be181e968ce186b2945cd6a8bce",
   "pins" : [
     {
       "identity" : "cutility",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/kojirou1994/CUtility.git",
       "state" : {
-        "revision" : "87b5e18aafbbdfc9a416bad7d9efde888cc37936",
-        "version" : "0.9.1"
+        "revision" : "6b97c769b5a5c5eeac79cce2b404829fe82d4822",
+        "version" : "0.9.4"
       }
     },
     {

@@ -318,6 +318,8 @@ public extension Proc {
 
   static func ruage<R: BitwiseCopyable>(pid: ProcessID, type: RusageInfoType, into info: inout R) throws(Errno) {
     switch type {
+    case .current:
+      precondition(R.self == Proc.RusageInfo.Current.self)
     case .v0:
       precondition(R.self == Proc.RusageInfo.V0.self)
     case .v1:
@@ -332,8 +334,6 @@ public extension Proc {
       precondition(R.self == Proc.RusageInfo.V5.self)
     case .v6:
       precondition(R.self == Proc.RusageInfo.V6.self)
-    case .current:
-      precondition(R.self == Proc.RusageInfo.Current.self)
     default:
       fatalError("whatever")
     }
