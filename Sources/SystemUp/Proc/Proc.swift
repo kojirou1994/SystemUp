@@ -112,19 +112,16 @@ public extension Proc {
     public static func kdbg(_ v: UInt32) -> Self { .init(type: UInt32(PROC_KDBG_ONLY), typeinfo: v) }
   }
 
+  /// object is ProcessID.
+  /// if buffer is empty, returns required item count. otherwise item cout written to buffer.
   @_alwaysEmitIntoClient
-  static func listPIDs(_ type: ListPIDType) throws(Errno) -> [ProcessID] {
-    try SyscallUtilities.preallocateSyscall { mode throws(Errno) in
-      try Proc.listPIDs(type, mode: mode)
-    }
-  }
-
-  /// return buffer size
-  @_alwaysEmitIntoClient
-  static func listPIDs(_ type: ListPIDType, mode: SyscallUtilities.PreAllocateCallMode) throws(Errno) -> Int32 {
-    let buffer = mode.toC
-    return try SyscallUtilities.valueOrErrno {
-      proc_listpids(type.type, type.typeinfo, buffer.baseAddress, Int32(buffer.count))
+  static func copyPIDs(_ type: ListPIDType, into buffer: inout MutableSpan<ProcessID>) throws(Errno) -> Int {
+    try countItem(ProcessID.self) {
+      SyscallUtilities.valueOrErrno {
+        buffer.withUnsafeMutableBytes { buffer in
+          SystemLibc::proc_listpids(type.type, type.typeinfo, buffer.baseAddress, Int32(buffer.count))
+        }
+      }
     }.get()
   }
 
@@ -243,11 +240,15 @@ public extension Proc {
     public static var vnodePathInfo: Self { .init(rawValue: PROC_PIDVNODEPATHINFO) }
   }
 
+  /// object is FDInfo.
   @_alwaysEmitIntoClient
-  static func listFDs(pid: ProcessID, mode: SyscallUtilities.PreAllocateCallMode) throws(Errno) -> Int32 {
-    let buffer = mode.toC
-    return try SyscallUtilities.valueOrErrno {
-      SystemLibc::proc_pidinfo(pid.rawValue, PIDInfoType.listFDs.rawValue, 0, buffer.baseAddress, Int32(buffer.count))
+  static func copyFDInfo(pid: ProcessID, into buffer: inout MutableSpan<FDInfo>) throws(Errno) -> Int {
+    try countItem(FDInfo.self) {
+      SyscallUtilities.valueOrErrno {
+        buffer.withUnsafeMutableBytes { buffer in
+          SystemLibc::proc_pidinfo(pid.rawValue, PIDInfoType.listFDs.rawValue, 0, buffer.baseAddress, Int32(buffer.count))
+        }
+      }
     }.get()
   }
 

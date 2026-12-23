@@ -19,21 +19,55 @@ public extension SyscallUtilities {
   /// fill reusable buffer data by syscall
   /// - Parameters:
   ///   - buffer: reused buffer, maybe resized
-  ///   - body: syscall body
-  /// - Returns: buffer slice bounded to Item
+  ///   - body: syscall body, returns items written count
+  /// - Returns: valid span slice
   @_alwaysEmitIntoClient
   @inlinable
   @_lifetime(&buffer)
-  static func preallocateSyscall<S: FixedWidthInteger, Item: BitwiseCopyable>(buffer: inout LibcBuffer, as type: Item.Type, _ body: (_ mode: PreAllocateCallMode) throws(Errno) -> S) throws(Errno) -> MutableSpan<Item> {
-    let byteCount = try Int(body(.getSize))
-    if buffer.byteCount < byteCount {
-      try buffer.resize(byteCount)
+  static func preallocateSyscall<Item: BitwiseCopyable>(buffer: inout LibcBuffer, resize: Bool = true, _ body: (_ span: inout MutableSpan<Item>) throws(Errno) -> Int) throws(Errno) -> MutableSpan<Item> {
+    let itemNeedCount: Int
+    if resize {
+      var empty = MutableSpan<Item>()
+      itemNeedCount = try body(&empty)
+      _ = consume empty
+      let bytes = itemNeedCount * MemoryLayout<Item>.stride
+      if buffer.byteCount < bytes {
+        try buffer.resize(bytes)
+      }
+    } else {
+      itemNeedCount = buffer.byteCount / MemoryLayout<Item>.stride
     }
 
-    let validBytes = try Int(body(.getValue(buffer.toSwiftBuffer())))
+    var span = buffer.toMutableSpan(as: Item.self, count: itemNeedCount)
+    let realCount = try body(&span)
 
-    precondition(validBytes % MemoryLayout<Item>.stride == 0, "Item size wrong?")
+    return buffer.toMutableSpan(as: Item.self, count: realCount)
+  }
 
-    return buffer.toMutableSpan(as: Item.self, count: validBytes / MemoryLayout<Item>.stride)
+  @_alwaysEmitIntoClient
+  @inlinable
+  @_lifetime(&buffer)
+  static func preallocateSyscall(buffer: inout LibcBuffer, resize: Bool = true, _ body: (_ span: inout MutableRawSpan) throws(Errno) -> Int) throws(Errno) -> MutableRawSpan {
+    if resize {
+      var empty = MutableRawSpan()
+      let bytes = try body(&empty)
+      _ = consume empty
+      if buffer.byteCount < bytes {
+        try buffer.resize(bytes)
+      }
+    }
+    var span = buffer.mutableBytes
+    let realBytes = try body(&span)
+    let result = MutableRawSpan(_unsafeBytes: buffer.toSwiftBuffer().prefix(realBytes))
+    return _overrideLifetime(result, mutating: &buffer)
+  }
+}
+
+@export(implementation)
+@inline(always)
+func countItem<S: FixedWidthInteger & SendableMetatype, Item>(_ type: Item.Type, _ body: () -> Result<S, Errno>) -> Result<Int, Errno> {
+  body().map(Int.init).map { bytes in
+    precondition(bytes % MemoryLayout<Item>.stride == 0, "Item size wrong?")
+    return bytes / MemoryLayout<Item>.stride
   }
 }
