@@ -3,13 +3,9 @@ public enum IOUtility {
   (from input: inout R, to writer: inout W, buffer: inout MutableRawSpan) throws -> Int {
     var length = 0
 
-    while true {
-      let readSize = try input.read(into: &buffer)
-      guard readSize > 0 else {
-        break
-      }
-      length += readSize
-      try writer.writeAll(buffer.bytes.extracting(first: readSize))
+    try input.readAll(buffer: &buffer) { bytes in
+      length += bytes.byteCount
+      try writer.writeAll(bytes)
     }
 
     return length
