@@ -1,4 +1,5 @@
 public enum IOUtility {
+  @discardableResult
   public static func copy<R: Read & ~Copyable & ~Escapable, W: Write & ~Copyable & ~Escapable>
   (from input: inout R, to writer: inout W, buffer: inout MutableRawSpan) throws -> Int {
     var length = 0
