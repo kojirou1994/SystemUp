@@ -8,6 +8,8 @@ let package = Package(
   products: [
     .library(name: "SystemUp", targets: ["SystemUp"]),
     .library(name: "SystemPath", targets: ["SystemPath"]),
+    .library(name: "IOModule", targets: ["IOModule"]),
+    .library(name: "IOStreams", targets: ["IOStreams"]),
     .library(name: "SystemFileManager", targets: ["SystemFileManager"]),
     .library(name: "Command", targets: ["Command"]),
   ],
@@ -55,6 +57,16 @@ let package = Package(
         .define("APPLE", .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .macCatalyst])),
       ],
     ),
+    .target(
+      name: "IOModule",
+      dependencies: [
+      ]),
+    .target(
+      name: "IOStreams",
+      dependencies: [
+        "IOModule",
+        "SystemUp",
+      ]),
     .target(
       name: "SystemFileManager",
       dependencies: [
