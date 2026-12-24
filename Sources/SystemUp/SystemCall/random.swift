@@ -30,7 +30,7 @@ public enum ARC4Random {
 
   @export(implementation)
   @inline(always)
-  public static func fill(buffer: inout MutableRawSpan) throws(Errno) {
+  public static func fill(buffer: inout MutableRawSpan) {
     precondition(!buffer.isEmpty)
     buffer.withUnsafeMutableBytes { buffer in
       SystemLibc::arc4random_buf(buffer.baseAddress!, buffer.count)
